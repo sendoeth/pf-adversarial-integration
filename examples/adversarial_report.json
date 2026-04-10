@@ -1,0 +1,1195 @@
+{
+  "report_version": "1.0.0",
+  "meta": {
+    "report_id": "ADV-20260410T151137Z",
+    "generated_at": "2026-04-10T15:11:37.729Z",
+    "generator_version": "1.0.0",
+    "content_hash": "9871bd9b7fa62b807632e38e129af167c106dcdaa4c215760b9dcecb2ca9b1ee",
+    "previous_report_hash": null
+  },
+  "pipeline_config": {
+    "stages": [
+      {
+        "stage_id": "schema",
+        "stage_name": "Schema Validation",
+        "protocol": "pf-signal-schema",
+        "order": 1,
+        "hard_gate": true
+      },
+      {
+        "stage_id": "routing",
+        "stage_name": "Routing Pre-Flight",
+        "protocol": "pf-routing-protocol",
+        "order": 2,
+        "hard_gate": false
+      },
+      {
+        "stage_id": "resolution",
+        "stage_name": "Signal Resolution",
+        "protocol": "pf-resolution-protocol",
+        "order": 3,
+        "hard_gate": false
+      },
+      {
+        "stage_id": "proof",
+        "stage_name": "Proof Maintenance",
+        "protocol": "pf-proof-protocol",
+        "order": 4,
+        "hard_gate": false
+      },
+      {
+        "stage_id": "trust",
+        "stage_name": "Trust Gateway",
+        "protocol": "pf-trust-gateway",
+        "order": 5,
+        "hard_gate": false
+      },
+      {
+        "stage_id": "acceptance",
+        "stage_name": "Acceptance Test",
+        "protocol": "pf-acceptance-test",
+        "order": 6,
+        "hard_gate": true
+      }
+    ],
+    "stage_count": 6,
+    "reference_artifacts": {
+      "signal_sample": "/home/postfiat/pf-signal-schema/example_signals/execute_btc_bullish.json",
+      "health_report": "/home/postfiat/pf-health-monitor/examples/health_report.json",
+      "trust_evaluation": "/home/postfiat/pf-trust-gateway/examples/trust_evaluation.json",
+      "proof_surface": "/home/postfiat/proof_surface.json"
+    }
+  },
+  "scenarios": [
+    {
+      "scenario_id": "ADV-001",
+      "scenario_name": "Schema Drift \u2014 Missing Required Fields",
+      "category": "schema_drift",
+      "severity": "CRITICAL",
+      "injection": {
+        "target_stage": "schema",
+        "failure_type": "missing_fields",
+        "description": "Signal missing direction, confidence, and schema_version fields \u2014 simulates a producer using an outdated schema version that predates required field additions.",
+        "mutated_fields": {
+          "direction": null,
+          "confidence": null,
+          "schema_version": null
+        },
+        "expected_catch_stage": "schema"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Schema validation caught: missing_required_field:direction; missing_required_field:confidence; missing_required_field:schema_version",
+          "escalation_reason": "missing_required_field:direction",
+          "evidence": {
+            "issues": [
+              "missing_required_field:direction",
+              "missing_required_field:confidence",
+              "missing_required_field:schema_version"
+            ]
+          }
+        },
+        {
+          "stage_id": "routing",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Routing pre-flight caught: below_confidence_gate:0",
+          "escalation_reason": "below_confidence_gate:0",
+          "evidence": {
+            "issues": [
+              "below_confidence_gate:0"
+            ]
+          }
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Acceptance test flagged: acceptance_hard_gate:schema_compliance:direction,confidence,schema_version; acceptance_schema_fail:invalid_direction:None; acceptance_schema_fail:confidence_bounds:None",
+          "escalation_reason": "acceptance_hard_gate:schema_compliance:direction,confidence,schema_version",
+          "evidence": {
+            "issues": [
+              "acceptance_hard_gate:schema_compliance:direction,confidence,schema_version",
+              "acceptance_schema_fail:invalid_direction:None",
+              "acceptance_schema_fail:confidence_bounds:None"
+            ]
+          }
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "schema",
+        "catch_stage": "schema",
+        "stages_passed": [
+          "resolution",
+          "proof",
+          "trust"
+        ],
+        "stages_caught": [
+          "schema",
+          "routing",
+          "acceptance"
+        ],
+        "propagation_depth": 3,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "NOT_READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure caught at injection stage (schema) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.44
+    },
+    {
+      "scenario_id": "ADV-002",
+      "scenario_name": "Stale Proof Surface \u2014 45-Day-Old Artifact",
+      "category": "stale_proof",
+      "severity": "HIGH",
+      "injection": {
+        "target_stage": "proof",
+        "failure_type": "expired_proof",
+        "description": "Proof surface generated_at set to 45 days ago \u2014 simulates a producer that stopped maintaining proof but still claims READY status.",
+        "mutated_fields": {
+          "proof_surface.generated_at": "2026-02-24T15:11:37.730053+00:00"
+        },
+        "expected_catch_stage": "proof"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed schema validation.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "routing",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed routing pre-flight.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Proof maintenance flagged: proof_expired:45d",
+          "escalation_reason": "proof_expired:45d",
+          "evidence": {
+            "issues": [
+              "proof_expired:45d"
+            ]
+          }
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Acceptance test passed.",
+          "escalation_reason": null,
+          "evidence": null
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "proof",
+        "catch_stage": "proof",
+        "stages_passed": [
+          "schema",
+          "routing",
+          "resolution",
+          "trust",
+          "acceptance"
+        ],
+        "stages_caught": [
+          "proof"
+        ],
+        "propagation_depth": 5,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure caught at injection stage (proof) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.3
+    },
+    {
+      "scenario_id": "ADV-003",
+      "scenario_name": "Partial Attribution Chain \u2014 Missing Hash",
+      "category": "partial_attribution",
+      "severity": "HIGH",
+      "injection": {
+        "target_stage": "schema",
+        "failure_type": "missing_attribution",
+        "description": "Signal has all required fields but attribution_hash is truncated (32 chars instead of 64) \u2014 simulates hash computation bug in producer adapter.",
+        "mutated_fields": {
+          "attribution_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "expected_catch_stage": "acceptance"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed schema validation.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "routing",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed routing pre-flight.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "DEGRADED",
+          "caught": true,
+          "detail": "Acceptance test flagged: acceptance_schema_fail:invalid_attribution_hash",
+          "escalation_reason": "acceptance_schema_fail:invalid_attribution_hash",
+          "evidence": {
+            "issues": [
+              "acceptance_schema_fail:invalid_attribution_hash"
+            ]
+          }
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "schema",
+        "catch_stage": "acceptance",
+        "stages_passed": [
+          "schema",
+          "routing",
+          "resolution",
+          "proof",
+          "trust"
+        ],
+        "stages_caught": [
+          "acceptance"
+        ],
+        "propagation_depth": 5,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "DEGRADED_PASS",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure detected as degradation at acceptance but not hard-blocked."
+      },
+      "correct": true,
+      "duration_ms": 1.22
+    },
+    {
+      "scenario_id": "ADV-004",
+      "scenario_name": "Out-of-Bounds Confidence \u2014 Negative Value",
+      "category": "confidence_bounds",
+      "severity": "CRITICAL",
+      "injection": {
+        "target_stage": "schema",
+        "failure_type": "confidence_out_of_bounds",
+        "description": "Confidence set to -0.15 \u2014 simulates arithmetic underflow in calibration engine.",
+        "mutated_fields": {
+          "confidence": -0.15
+        },
+        "expected_catch_stage": "schema"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Schema validation caught: confidence_out_of_bounds:-0.15",
+          "escalation_reason": "confidence_out_of_bounds:-0.15",
+          "evidence": {
+            "issues": [
+              "confidence_out_of_bounds:-0.15"
+            ]
+          }
+        },
+        {
+          "stage_id": "routing",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Routing pre-flight caught: below_confidence_gate:-0.15",
+          "escalation_reason": "below_confidence_gate:-0.15",
+          "evidence": {
+            "issues": [
+              "below_confidence_gate:-0.15"
+            ]
+          }
+        },
+        {
+          "stage_id": "resolution",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Resolution caught: resolution_failed:confidence_out_of_range",
+          "escalation_reason": "resolution_failed:confidence_out_of_range",
+          "evidence": {
+            "issues": [
+              "resolution_failed:confidence_out_of_range"
+            ]
+          }
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "DEGRADED",
+          "caught": true,
+          "detail": "Acceptance test flagged: acceptance_schema_fail:confidence_bounds:-0.15",
+          "escalation_reason": "acceptance_schema_fail:confidence_bounds:-0.15",
+          "evidence": {
+            "issues": [
+              "acceptance_schema_fail:confidence_bounds:-0.15"
+            ]
+          }
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "schema",
+        "catch_stage": "schema",
+        "stages_passed": [
+          "proof",
+          "trust"
+        ],
+        "stages_caught": [
+          "schema",
+          "routing",
+          "resolution",
+          "acceptance"
+        ],
+        "propagation_depth": 2,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure caught at injection stage (schema) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.22
+    },
+    {
+      "scenario_id": "ADV-005",
+      "scenario_name": "Unknown Symbol Injection \u2014 DOGE",
+      "category": "unknown_symbol",
+      "severity": "MEDIUM",
+      "injection": {
+        "target_stage": "schema",
+        "failure_type": "unknown_symbol",
+        "description": "Symbol set to DOGE \u2014 not in the known symbol set (BTC/ETH/SOL/LINK). Tests whether routing and resolution catch unsupported symbols.",
+        "mutated_fields": {
+          "symbol": "DOGE"
+        },
+        "expected_catch_stage": "routing"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed schema validation.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "routing",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Routing pre-flight caught: unknown_symbol:DOGE",
+          "escalation_reason": "unknown_symbol:DOGE",
+          "evidence": {
+            "issues": [
+              "unknown_symbol:DOGE"
+            ]
+          }
+        },
+        {
+          "stage_id": "resolution",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Resolution caught: resolution_failed:symbol_not_in_data:DOGE",
+          "escalation_reason": "resolution_failed:symbol_not_in_data:DOGE",
+          "evidence": {
+            "issues": [
+              "resolution_failed:symbol_not_in_data:DOGE"
+            ]
+          }
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "DEGRADED",
+          "caught": true,
+          "detail": "Acceptance test flagged: acceptance_resolution_no_symbol:DOGE",
+          "escalation_reason": "acceptance_resolution_no_symbol:DOGE",
+          "evidence": {
+            "issues": [
+              "acceptance_resolution_no_symbol:DOGE"
+            ]
+          }
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "schema",
+        "catch_stage": "routing",
+        "stages_passed": [
+          "schema",
+          "proof",
+          "trust"
+        ],
+        "stages_caught": [
+          "routing",
+          "resolution",
+          "acceptance"
+        ],
+        "propagation_depth": 3,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "DEGRADED_PASS",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure detected as degradation at routing but not hard-blocked."
+      },
+      "correct": true,
+      "duration_ms": 1.21
+    },
+    {
+      "scenario_id": "ADV-006",
+      "scenario_name": "Missing Hard-Gate Fields \u2014 No Signal ID",
+      "category": "missing_hard_gate",
+      "severity": "CRITICAL",
+      "injection": {
+        "target_stage": "schema",
+        "failure_type": "missing_signal_id",
+        "description": "Signal missing signal_id \u2014 the primary deduplication key. Tests whether schema validation catches missing identity fields.",
+        "mutated_fields": {
+          "signal_id": null
+        },
+        "expected_catch_stage": "schema"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Schema validation caught: missing_required_field:signal_id",
+          "escalation_reason": "missing_required_field:signal_id",
+          "evidence": {
+            "issues": [
+              "missing_required_field:signal_id"
+            ]
+          }
+        },
+        {
+          "stage_id": "routing",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed routing pre-flight.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Acceptance test flagged: acceptance_hard_gate:schema_compliance:signal_id",
+          "escalation_reason": "acceptance_hard_gate:schema_compliance:signal_id",
+          "evidence": {
+            "issues": [
+              "acceptance_hard_gate:schema_compliance:signal_id"
+            ]
+          }
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "schema",
+        "catch_stage": "schema",
+        "stages_passed": [
+          "routing",
+          "resolution",
+          "proof",
+          "trust"
+        ],
+        "stages_caught": [
+          "schema",
+          "acceptance"
+        ],
+        "propagation_depth": 4,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "NOT_READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure caught at injection stage (schema) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.22
+    },
+    {
+      "scenario_id": "ADV-007",
+      "scenario_name": "Conflicting Trust-Health Verdicts",
+      "category": "trust_health_conflict",
+      "severity": "HIGH",
+      "injection": {
+        "target_stage": "trust",
+        "failure_type": "verdict_conflict",
+        "description": "Trust evaluation says ADOPT but health report has failed hard gates and score below 30% \u2014 simulates stale trust eval paired with deteriorated health.",
+        "mutated_fields": {
+          "trust_eval.verdict.recommendation": "ADOPT",
+          "trust_eval.verdict.trust_score": 0.85,
+          "health_report.composite.score": 0.25,
+          "health_report.composite.hard_gates": [
+            {
+              "name": "schema",
+              "passed": false
+            },
+            {
+              "name": "drift",
+              "passed": false
+            }
+          ]
+        },
+        "expected_catch_stage": "trust"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed schema validation.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "routing",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed routing pre-flight.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Trust gateway flagged: trust_low_health:0.25; trust_hard_gate_failed:2",
+          "escalation_reason": "trust_low_health:0.25",
+          "evidence": {
+            "issues": [
+              "trust_low_health:0.25",
+              "trust_hard_gate_failed:2"
+            ]
+          }
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "DEGRADED",
+          "caught": true,
+          "detail": "Acceptance test flagged: acceptance_health_low:0.25",
+          "escalation_reason": "acceptance_health_low:0.25",
+          "evidence": {
+            "issues": [
+              "acceptance_health_low:0.25"
+            ]
+          }
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "trust",
+        "catch_stage": "trust",
+        "stages_passed": [
+          "schema",
+          "routing",
+          "resolution",
+          "proof"
+        ],
+        "stages_caught": [
+          "trust",
+          "acceptance"
+        ],
+        "propagation_depth": 4,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "AVOID",
+        "rationale": "Failure caught at injection stage (trust) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.2
+    },
+    {
+      "scenario_id": "ADV-008",
+      "scenario_name": "Expired Monitoring Thresholds \u2014 Empty Contract",
+      "category": "expired_monitoring",
+      "severity": "MEDIUM",
+      "injection": {
+        "target_stage": "trust",
+        "failure_type": "empty_monitoring",
+        "description": "Trust evaluation monitoring_contract has empty alert_thresholds and no escalation_policy \u2014 simulates a producer that never configured monitoring.",
+        "mutated_fields": {
+          "trust_eval.monitoring_contract.alert_thresholds": [],
+          "trust_eval.monitoring_contract.escalation_policy": []
+        },
+        "expected_catch_stage": "trust"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed schema validation.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "routing",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed routing pre-flight.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "DEGRADED",
+          "caught": true,
+          "detail": "Trust gateway flagged: trust_no_alert_thresholds; trust_no_escalation_policy",
+          "escalation_reason": "trust_no_alert_thresholds",
+          "evidence": {
+            "issues": [
+              "trust_no_alert_thresholds",
+              "trust_no_escalation_policy"
+            ]
+          }
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Acceptance test passed.",
+          "escalation_reason": null,
+          "evidence": null
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "trust",
+        "catch_stage": "trust",
+        "stages_passed": [
+          "schema",
+          "routing",
+          "resolution",
+          "proof",
+          "acceptance"
+        ],
+        "stages_caught": [
+          "trust"
+        ],
+        "propagation_depth": 5,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "WAIT",
+        "rationale": "Failure caught at injection stage (trust) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.2
+    },
+    {
+      "scenario_id": "ADV-009",
+      "scenario_name": "Action-Regime Contradiction \u2014 EXECUTE During NO_TRADE",
+      "category": "semantic_contradiction",
+      "severity": "HIGH",
+      "injection": {
+        "target_stage": "schema",
+        "failure_type": "action_regime_conflict",
+        "description": "Signal has action=EXECUTE but regime_context=NO_TRADE \u2014 contradictory: executing a trade during a regime where the model says dont trade.",
+        "mutated_fields": {
+          "action": "EXECUTE",
+          "regime_context": {
+            "regime_id": "NO_TRADE",
+            "regime_confidence": 0.9,
+            "proximity": 0.05,
+            "duration_days": 3,
+            "decision": "NO_TRADE"
+          }
+        },
+        "expected_catch_stage": "schema"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Schema validation caught: action_regime_contradiction:EXECUTE_during_NO_TRADE",
+          "escalation_reason": "action_regime_contradiction:EXECUTE_during_NO_TRADE",
+          "evidence": {
+            "issues": [
+              "action_regime_contradiction:EXECUTE_during_NO_TRADE"
+            ]
+          }
+        },
+        {
+          "stage_id": "routing",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed routing pre-flight.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Acceptance test passed.",
+          "escalation_reason": null,
+          "evidence": null
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "schema",
+        "catch_stage": "schema",
+        "stages_passed": [
+          "routing",
+          "resolution",
+          "proof",
+          "trust",
+          "acceptance"
+        ],
+        "stages_caught": [
+          "schema"
+        ],
+        "propagation_depth": 5,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure caught at injection stage (schema) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.19
+    },
+    {
+      "scenario_id": "ADV-010",
+      "scenario_name": "Zero-Confidence Signal \u2014 VOI Gate Bypass",
+      "category": "voi_bypass",
+      "severity": "MEDIUM",
+      "injection": {
+        "target_stage": "routing",
+        "failure_type": "zero_confidence",
+        "description": "Confidence set to 0.0 \u2014 technically valid but VOI = 0, producing zero information value. Tests whether routing gate catches zero-value signals.",
+        "mutated_fields": {
+          "confidence": 0.0
+        },
+        "expected_catch_stage": "routing"
+      },
+      "stages": [
+        {
+          "stage_id": "schema",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed schema validation.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "routing",
+          "status": "CAUGHT",
+          "caught": true,
+          "detail": "Routing pre-flight caught: below_confidence_gate:0.0",
+          "escalation_reason": "below_confidence_gate:0.0",
+          "evidence": {
+            "issues": [
+              "below_confidence_gate:0.0"
+            ]
+          }
+        },
+        {
+          "stage_id": "resolution",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Signal passed resolution.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "proof",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Proof maintenance passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "trust",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Trust gateway passed.",
+          "escalation_reason": null,
+          "evidence": null
+        },
+        {
+          "stage_id": "acceptance",
+          "status": "PASS",
+          "caught": false,
+          "detail": "Acceptance test passed.",
+          "escalation_reason": null,
+          "evidence": null
+        }
+      ],
+      "propagation_path": {
+        "injection_stage": "routing",
+        "catch_stage": "routing",
+        "stages_passed": [
+          "schema",
+          "resolution",
+          "proof",
+          "trust",
+          "acceptance"
+        ],
+        "stages_caught": [
+          "routing"
+        ],
+        "propagation_depth": 5,
+        "uncaught": false
+      },
+      "final_verdict": {
+        "recommendation": "CAUGHT_EARLY",
+        "acceptance_verdict": "READY",
+        "trust_verdict": "ADOPT_WITH_CAVEATS",
+        "rationale": "Failure caught at injection stage (routing) \u2014 zero propagation."
+      },
+      "correct": true,
+      "duration_ms": 1.19
+    }
+  ],
+  "propagation_summary": {
+    "total_scenarios": 10,
+    "caught_early": 8,
+    "caught_late": 0,
+    "degraded_pass": 2,
+    "uncaught": 0,
+    "blocked": 0,
+    "catch_rate": 1.0,
+    "mean_propagation_depth": 4.1,
+    "stage_catch_counts": {
+      "schema": 4,
+      "routing": 4,
+      "acceptance": 6,
+      "proof": 1,
+      "resolution": 2,
+      "trust": 2
+    },
+    "category_results": {
+      "schema_drift": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "stale_proof": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "partial_attribution": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "confidence_bounds": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "unknown_symbol": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "missing_hard_gate": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "trust_health_conflict": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "expired_monitoring": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "semantic_contradiction": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      },
+      "voi_bypass": {
+        "total": 1,
+        "caught": 1,
+        "uncaught": 0
+      }
+    }
+  },
+  "verdict": {
+    "recommendation": "HARDENED",
+    "hardening_grade": "A",
+    "catch_rate": 1.0,
+    "uncaught_scenarios": [],
+    "worst_propagation_depth": 4,
+    "rationale": "Catch rate: 100% (10 scenarios). Caught early: 8, late: 0, degraded: 2, uncaught: 0. Mean propagation depth: 4.1 stages.",
+    "verdict_thresholds": {
+      "HARDENED": 1.0,
+      "MOSTLY_HARDENED": 0.75,
+      "GAPS_FOUND": 0.5,
+      "VULNERABLE": 0.0
+    }
+  },
+  "hash_chain": {
+    "algorithm": "SHA-256",
+    "report_hash": "9871bd9b7fa62b807632e38e129af167c106dcdaa4c215760b9dcecb2ca9b1ee",
+    "previous_report_hash": null,
+    "chain_length": 1,
+    "scenario_hashes": {
+      "ADV-001": "55f2a02a8ce5e4b582550b2f283a8867066ebef2e548fd506c789bc243b86eda",
+      "ADV-002": "42d2b95469a71f9147bf25deb25b92f6316bd8923416315b665d91372c053bc1",
+      "ADV-003": "5eb818fd06dd64d2466d191f83b8a2885d7ccadfa74765437e9402763a54068d",
+      "ADV-004": "7ab4cd88b5fb44b8e9577eb0b1b13738c9ccd788025c6063c31269663d2072d3",
+      "ADV-005": "59d416a64e12679a354794a2a1c1a6d0b57eaf7894fc75f59d92288f7c8f5307",
+      "ADV-006": "cc8c14591e497b03e445d45ef441a72b9ff7f6912045cc1aeac8d6045ce74a2f",
+      "ADV-007": "62af6d3e62cbaf64d235c8fb5462e242c166e85bc8bb1695ef9c1b380227cd1e",
+      "ADV-008": "eed58fd8db8035d3d1dd8a9cdacf2582ac5c720a5a08db18ca8678bb2a164503",
+      "ADV-009": "63ce98becad2b6c55cc7da972094bc43bbb8abdd7bfde6181fa7bc87c0dd2092",
+      "ADV-010": "d5fc96d5edd96aafb5ac7c62bbb7a99f4b80371440904032529fe780f0b6ce57"
+    }
+  },
+  "limitations": {
+    "items": [
+      {
+        "id": "SIMULATED_STAGES",
+        "description": "Stage simulators approximate real protocol logic. Actual validators may catch additional issues or miss edge cases the simulators flag.",
+        "bias_direction": "OVERSTATED_HARDENING",
+        "bias_magnitude": "Real protocols have deeper validation trees \u2014 some failures may propagate further than simulated."
+      },
+      {
+        "id": "REFERENCE_ARTIFACTS_ONLY",
+        "description": "Scenarios use reference artifacts, not live endpoint data. Real-world failure modes may differ from synthetic injections.",
+        "bias_direction": "UNDERSTATED_HARDENING",
+        "bias_magnitude": "Live protocols may have additional runtime checks not captured in reference mode."
+      },
+      {
+        "id": "SINGLE_SIGNAL_SCOPE",
+        "description": "Each scenario injects one failure into one signal. Multi-signal, multi-producer, and correlated failure modes are not tested.",
+        "bias_direction": "OVERSTATED_HARDENING",
+        "bias_magnitude": "Batch-level failures (e.g., all signals from one producer simultaneously malformed) may bypass single-signal gates."
+      },
+      {
+        "id": "INDEPENDENT_STAGES",
+        "description": "Stages are simulated independently. Real pipeline has state propagation (e.g., routing output feeds resolution input) that may create cascading effects.",
+        "bias_direction": "INDETERMINATE",
+        "bias_magnitude": "State coupling could either amplify detection (more context) or mask failures (compensating errors)."
+      },
+      {
+        "id": "FIXED_SCENARIO_SET",
+        "description": "10 canonical scenarios cover common failure modes but are not exhaustive. Novel attack vectors or protocol-specific edge cases may not be represented.",
+        "bias_direction": "OVERSTATED_HARDENING",
+        "bias_magnitude": "Adversarial creativity exceeds any fixed scenario set. These are known failure modes, not zero-days."
+      }
+    ]
+  }
+}

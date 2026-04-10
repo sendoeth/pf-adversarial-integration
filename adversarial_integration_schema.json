@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sendoeth/pf-adversarial-integration/adversarial_integration_schema.json",
+  "title": "Post Fiat Adversarial Integration Replay Report",
+  "description": "Canonical schema for end-to-end adversarial failure propagation traces across the 6-stage protocol pipeline: schema → routing → resolution → proof → trust → acceptance.",
+  "type": "object",
+  "required": [
+    "report_version",
+    "meta",
+    "pipeline_config",
+    "scenarios",
+    "propagation_summary",
+    "verdict",
+    "hash_chain",
+    "limitations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "report_version": { "type": "string", "const": "1.0.0" },
+    "meta": { "$ref": "#/$defs/report_meta" },
+    "pipeline_config": { "$ref": "#/$defs/pipeline_config" },
+    "scenarios": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/scenario" },
+      "minItems": 1
+    },
+    "propagation_summary": { "$ref": "#/$defs/propagation_summary" },
+    "verdict": { "$ref": "#/$defs/report_verdict" },
+    "hash_chain": { "$ref": "#/$defs/hash_chain" },
+    "limitations": { "$ref": "#/$defs/limitations" }
+  },
+  "$defs": {
+    "report_meta": {
+      "type": "object",
+      "required": ["report_id", "generated_at", "generator_version", "content_hash"],
+      "additionalProperties": false,
+      "properties": {
+        "report_id": { "type": "string", "pattern": "^ADV-[0-9]{8}T[0-9]{6}Z$" },
+        "generated_at": { "type": "string" },
+        "generator_version": { "type": "string" },
+        "content_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "previous_report_hash": { "type": ["string", "null"] }
+      }
+    },
+    "pipeline_config": {
+      "type": "object",
+      "required": ["stages", "stage_count"],
+      "additionalProperties": false,
+      "properties": {
+        "stages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/stage_def" },
+          "minItems": 6
+        },
+        "stage_count": { "type": "integer", "minimum": 6 },
+        "reference_artifacts": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "stage_def": {
+      "type": "object",
+      "required": ["stage_id", "stage_name", "protocol", "order"],
+      "additionalProperties": false,
+      "properties": {
+        "stage_id": { "type": "string" },
+        "stage_name": { "type": "string" },
+        "protocol": { "type": "string" },
+        "order": { "type": "integer", "minimum": 1 },
+        "hard_gate": { "type": "boolean" }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "scenario_id",
+        "scenario_name",
+        "category",
+        "injection",
+        "stages",
+        "propagation_path",
+        "final_verdict",
+        "correct"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "scenario_id": { "type": "string" },
+        "scenario_name": { "type": "string" },
+        "category": { "type": "string" },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+        "injection": { "$ref": "#/$defs/injection" },
+        "stages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/stage_result" },
+          "minItems": 6
+        },
+        "propagation_path": { "$ref": "#/$defs/propagation_path" },
+        "final_verdict": { "$ref": "#/$defs/final_verdict" },
+        "correct": { "type": "boolean" },
+        "duration_ms": { "type": ["number", "null"] }
+      }
+    },
+    "injection": {
+      "type": "object",
+      "required": ["target_stage", "failure_type", "description", "mutated_fields"],
+      "additionalProperties": false,
+      "properties": {
+        "target_stage": { "type": "string" },
+        "failure_type": { "type": "string" },
+        "description": { "type": "string" },
+        "mutated_fields": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "expected_catch_stage": { "type": ["string", "null"] }
+      }
+    },
+    "stage_result": {
+      "type": "object",
+      "required": ["stage_id", "status", "caught", "detail"],
+      "additionalProperties": false,
+      "properties": {
+        "stage_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["PASS", "CAUGHT", "DEGRADED", "BYPASSED", "NOT_APPLICABLE"] },
+        "caught": { "type": "boolean" },
+        "detail": { "type": "string" },
+        "escalation_reason": { "type": ["string", "null"] },
+        "evidence": { "type": ["object", "null"] }
+      }
+    },
+    "propagation_path": {
+      "type": "object",
+      "required": ["injection_stage", "catch_stage", "stages_passed", "stages_caught", "propagation_depth"],
+      "additionalProperties": false,
+      "properties": {
+        "injection_stage": { "type": "string" },
+        "catch_stage": { "type": ["string", "null"] },
+        "stages_passed": { "type": "array", "items": { "type": "string" } },
+        "stages_caught": { "type": "array", "items": { "type": "string" } },
+        "propagation_depth": { "type": "integer", "minimum": 0 },
+        "uncaught": { "type": "boolean" }
+      }
+    },
+    "final_verdict": {
+      "type": "object",
+      "required": ["recommendation", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "recommendation": { "type": "string", "enum": ["CAUGHT_EARLY", "CAUGHT_LATE", "DEGRADED_PASS", "UNCAUGHT", "BLOCKED"] },
+        "acceptance_verdict": { "type": ["string", "null"], "enum": ["READY", "NOT_READY", "PARTIAL", null] },
+        "trust_verdict": { "type": ["string", "null"] },
+        "rationale": { "type": "string" }
+      }
+    },
+    "propagation_summary": {
+      "type": "object",
+      "required": [
+        "total_scenarios",
+        "caught_early",
+        "caught_late",
+        "degraded_pass",
+        "uncaught",
+        "blocked",
+        "catch_rate",
+        "mean_propagation_depth",
+        "stage_catch_counts",
+        "category_results"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total_scenarios": { "type": "integer", "minimum": 1 },
+        "caught_early": { "type": "integer", "minimum": 0 },
+        "caught_late": { "type": "integer", "minimum": 0 },
+        "degraded_pass": { "type": "integer", "minimum": 0 },
+        "uncaught": { "type": "integer", "minimum": 0 },
+        "blocked": { "type": "integer", "minimum": 0 },
+        "catch_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "mean_propagation_depth": { "type": "number", "minimum": 0 },
+        "stage_catch_counts": {
+          "type": "object",
+          "additionalProperties": { "type": "integer" }
+        },
+        "category_results": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/category_result" }
+        }
+      }
+    },
+    "category_result": {
+      "type": "object",
+      "required": ["total", "caught", "uncaught"],
+      "additionalProperties": false,
+      "properties": {
+        "total": { "type": "integer" },
+        "caught": { "type": "integer" },
+        "uncaught": { "type": "integer" }
+      }
+    },
+    "report_verdict": {
+      "type": "object",
+      "required": ["recommendation", "hardening_grade", "catch_rate", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "recommendation": { "type": "string", "enum": ["HARDENED", "MOSTLY_HARDENED", "GAPS_FOUND", "VULNERABLE"] },
+        "hardening_grade": { "type": "string", "enum": ["A", "B", "C", "D", "F"] },
+        "catch_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "uncaught_scenarios": { "type": "array", "items": { "type": "string" } },
+        "worst_propagation_depth": { "type": "integer", "minimum": 0 },
+        "rationale": { "type": "string" },
+        "verdict_thresholds": {
+          "type": "object",
+          "properties": {
+            "HARDENED": { "type": "number" },
+            "MOSTLY_HARDENED": { "type": "number" },
+            "GAPS_FOUND": { "type": "number" },
+            "VULNERABLE": { "type": "number" }
+          }
+        }
+      }
+    },
+    "hash_chain": {
+      "type": "object",
+      "required": ["algorithm", "report_hash", "previous_report_hash", "chain_length"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": { "type": "string", "const": "SHA-256" },
+        "report_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "previous_report_hash": { "type": ["string", "null"] },
+        "chain_length": { "type": "integer", "minimum": 1 },
+        "scenario_hashes": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "limitations": {
+      "type": "object",
+      "required": ["items"],
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "description", "bias_direction", "bias_magnitude"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "description": { "type": "string" },
+              "bias_direction": { "type": "string", "enum": ["OVERSTATED_HARDENING", "UNDERSTATED_HARDENING", "INDETERMINATE"] },
+              "bias_magnitude": { "type": "string" }
+            }
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}
